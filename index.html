@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Resume Coach</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: #f4f6f9;
+            color: #1f2937;
+            max-width: 800px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+        .card {
+            background: #ffffff;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+        }
+        h1 { margin-top: 0; color: #111827; }
+        p.subtitle { color: #6b7280; margin-bottom: 24px; }
+        label { display: block; font-weight: 600; margin-bottom: 6px; }
+        input, textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            font-size: 15px;
+            box-sizing: border-box;
+            margin-bottom: 18px;
+            font-family: inherit;
+        }
+        textarea { height: 220px; resize: vertical; }
+        button {
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 16px;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            width: 100%;
+        }
+        button:hover { background: #1d4ed8; }
+        button:disabled { background: #93c5fd; cursor: not-allowed; }
+        #result {
+            margin-top: 24px;
+            padding: 20px;
+            background: #f9fafb;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            white-space: pre-wrap;
+            line-height: 1.6;
+            display: none;
+        }
+        .error {
+            color: #b91c1c;
+            background: #fef2f2 !important;
+            border-color: #fecaca !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h1>AI Resume Coach</h1>
+        <p class="subtitle">Apna resume paste karein aur instant AI feedback paayein.</p>
+
+        <label for="jobRole">Target Job Role (Optional)</label>
+        <input type="text" id="jobRole" placeholder="e.g. Software Developer, Data Analyst, Marketing Manager">
+
+        <label for="resumeText">Resume Text</label>
+        <textarea id="resumeText" placeholder="Apne resume ka saara text yahan paste karein..."></textarea>
+
+        <button id="analyzeBtn" onclick="analyzeResume()">Analyze Resume</button>
+
+        <div id="result"></div>
+    </div>
+
+    <script>
+        async function analyzeResume() {
+            const resume = document.getElementById("resumeText").value.trim();
+            const jobRole = document.getElementById("jobRole").value.trim();
+            const btn = document.getElementById("analyzeBtn");
+            const resultDiv = document.getElementById("result");
+
+            if (!resume) {
+                alert("Pehle apna resume paste karein!");
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerText = "Analyzing... please wait";
+            resultDiv.style.display = "none";
+            resultDiv.classList.remove("error");
+
+            try {
+                const response = await fetch("/analyze", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ resume: resume, job_role: jobRole || "General Role" })
+                });
+
+                const data = await response.json();
+
+                resultDiv.style.display = "block";
+                if (data.error) {
+                    resultDiv.classList.add("error");
+                    resultDiv.innerText = "Error: " + data.error;
+                } else {
+                    resultDiv.innerText = data.feedback;
+                }
+            } catch (err) {
+                resultDiv.style.display = "block";
+                resultDiv.classList.add("error");
+                resultDiv.innerText = "Server se connect nahi ho paya. Dobara try karein.";
+            } finally {
+                btn.disabled = false;
+                btn.innerText = "Analyze Resume";
+            }
+        }
+    </script>
+</body>
+</html>
