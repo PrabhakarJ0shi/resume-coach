@@ -1,4 +1,5 @@
 import os
+import time
 from flask import Flask, render_template, request, jsonify
 from google import genai
 
@@ -21,10 +22,9 @@ def analyze():
     if not api_key:
         return jsonify({"error": "GEMINI_API_KEY environment variable is missing."}), 500
 
-    try:
-        client = genai.Client(api_key=api_key)
+    client = genai.Client(api_key=api_key)
 
-        prompt = f"""You are an expert career coach and ATS resume reviewer.
+    prompt = f"""You are an expert career coach and ATS resume reviewer.
 Analyze the following resume for the target role: {job_role}.
 
 Provide clear, actionable feedback in these sections:
@@ -38,15 +38,22 @@ Resume:
 {resume_text}
 """
 
-        response = client.models.generate_content(
-            model="gemini-3.8-flash",
-            contents=prompt
-        )
+    last_error = ""
+    for attempt in range(3):
+        try:
+            response = client.models.generate_content(
+                model="gemini-3.8-flash",
+                contents=prompt
+            )
+            return jsonify({"feedback": response.text})
+        except Exception as e:
+            last_error = str(e)
+            if "503" in last_error or "UNAVAILABLE" in last_error:
+                time.sleep(3)  # 3 second wait karke dobara try karega
+                continue
+            return jsonify({"error": f"AI Error: {last_error}"}), 500
 
-        return jsonify({"feedback": response.text})
-
-    except Exception as e:
-        return jsonify({"error": f"AI Error: {str(e)}"}), 500
+    return jsonify({"error": "Server abhi bahut busy hai. Kripya 10 second baad dobara try karein."}), 503
 
 if __name__ == "__main__":
     app.run(debug=True)
